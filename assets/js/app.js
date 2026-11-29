@@ -2,7 +2,24 @@
   const body = document.body;
   const currentPage = parseInt(body.getAttribute("data-page") || "1", 10);
   const perPage = parseInt(body.getAttribute("data-per-page") || "7", 10);
-  const posts = Array.isArray(window.POSTS) ? window.POSTS : [];
+  function getSortedPosts(items) {
+    return [...items]
+      .map((post, originalIndex) => ({ post, originalIndex }))
+      .sort((a, b) => {
+        const pinDiff = (b.post.pinned ? 1 : 0) - (a.post.pinned ? 1 : 0);
+        if (pinDiff !== 0) return pinDiff;
+
+        const timeA = Date.parse(a.post.updatedAt || a.post.date || 0) || 0;
+        const timeB = Date.parse(b.post.updatedAt || b.post.date || 0) || 0;
+        if (timeB !== timeA) return timeB - timeA;
+
+        return a.originalIndex - b.originalIndex;
+      })
+      .map(item => item.post);
+  }
+
+  const rawPosts = Array.isArray(window.POSTS) ? window.POSTS : [];
+  const posts = getSortedPosts(rawPosts);
 
   const topPostSlot = document.getElementById("topPostSlot");
   const restPostsSlot = document.getElementById("restPostsSlot");
