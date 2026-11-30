@@ -2,7 +2,6 @@
   const body = document.body;
   const currentPage = parseInt(body.getAttribute("data-page") || "1", 10);
   const perPage = parseInt(body.getAttribute("data-per-page") || "7", 10);
-
   function getSortedPosts(items) {
     return [...items]
       .map((post, originalIndex) => ({ post, originalIndex }))
@@ -16,7 +15,7 @@
 
         return a.originalIndex - b.originalIndex;
       })
-      .map((item) => item.post);
+      .map(item => item.post);
   }
 
   const rawPosts = Array.isArray(window.POSTS) ? window.POSTS : [];
@@ -34,7 +33,7 @@
   let activeCat = "All";
   let activeQuery = "";
   let activeType = "";
-  let bannerDismissed = sessionStorage.getItem("newsletterBannerDismissed") === "1";
+  let bannerDismissed = false;
 
   function escapeHtml(str) {
     return String(str || "")
@@ -44,10 +43,10 @@
       .replace(/"/g, "&quot;");
   }
 
-  function renderNewsletterBannerHtml() {
+  function getNewsletterBannerHtml() {
     if (bannerDismissed) return "";
     return `
-      <div id="newsletterBanner" class="relative mt-6 mb-2 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 text-white px-5 py-5 sm:px-7 sm:py-6 shadow-md">
+      <div id="newsletterBanner" class="relative mt-6 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 text-white px-5 py-5 sm:px-7 sm:py-6 shadow-md">
         <button
           id="dismissNewsletterBanner"
           type="button"
@@ -80,19 +79,15 @@
     `;
   }
 
-  function syncNewsletterBannerAfterTopPost() {
+  function mountNewsletterBanner() {
     if (!topPostSlot) return;
-    const existing = document.getElementById("newsletterBanner");
-    if (existing) existing.remove();
+    document.getElementById("newsletterBanner")?.remove();
+    if (!topPostSlot.querySelector("article") || bannerDismissed) return;
 
-    const hasTopCard = Boolean(topPostSlot.querySelector("article"));
-    if (!hasTopCard || bannerDismissed) return;
-
-    topPostSlot.insertAdjacentHTML("afterend", renderNewsletterBannerHtml());
+    topPostSlot.insertAdjacentHTML("afterend", getNewsletterBannerHtml());
 
     document.getElementById("dismissNewsletterBanner")?.addEventListener("click", () => {
       bannerDismissed = true;
-      sessionStorage.setItem("newsletterBannerDismissed", "1");
       document.getElementById("newsletterBanner")?.remove();
     });
 
@@ -322,7 +317,7 @@
         if (activeCat !== "All") parts.push(`Category: ${activeCat}`);
         if (activeType) parts.push(`Type: ${activeType}`);
         if (activeQuery.trim()) parts.push(`Search: "${activeQuery.trim()}"`);
-        filterStatusText.textContent = `Showing ${filtered.length} matching post(s) across all pages (${parts.join(" • ")})`;
+        filterStatusText.textContent = `Showing ${filtered.length} matching post(s) across all pages (${parts.join(" &bull; ")})`;
       }
     } else {
       if (filterBanner) {
@@ -344,18 +339,13 @@
           .map((p) => renderCardHtml(p, false))
           .join("");
       }
-      syncNewsletterBannerAfterTopPost();
+      mountNewsletterBanner();
       bindPostLinks(topPostSlot);
       bindPostLinks(restPostsSlot);
     } else if (fallbackListView) {
       const totalPages = Math.max(1, Math.ceil(posts.length / perPage));
       const cardsHtml = visiblePosts.length
-        ? visiblePosts
-            .map((p, idx) =>
-              renderCardHtml(p, idx === 0) +
-              (idx === 0 ? renderNewsletterBannerHtml() : "")
-            )
-            .join("")
+        ? visiblePosts.map((p, idx) => renderCardHtml(p, idx === 0)).join("")
         : `<div class="py-12 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800 rounded-xl">No matching posts found.</div>`;
 
       const paginationHtml = isFiltering
