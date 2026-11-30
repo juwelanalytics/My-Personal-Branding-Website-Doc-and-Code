@@ -2,6 +2,7 @@
   const body = document.body;
   const currentPage = parseInt(body.getAttribute("data-page") || "1", 10);
   const perPage = parseInt(body.getAttribute("data-per-page") || "7", 10);
+
   function getSortedPosts(items) {
     return [...items]
       .map((post, originalIndex) => ({ post, originalIndex }))
@@ -15,7 +16,7 @@
 
         return a.originalIndex - b.originalIndex;
       })
-      .map(item => item.post);
+      .map((item) => item.post);
   }
 
   const rawPosts = Array.isArray(window.POSTS) ? window.POSTS : [];
@@ -33,6 +34,7 @@
   let activeCat = "All";
   let activeQuery = "";
   let activeType = "";
+  let bannerDismissed = sessionStorage.getItem("newsletterBannerDismissed") === "1";
 
   function escapeHtml(str) {
     return String(str || "")
@@ -40,6 +42,71 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function renderNewsletterBannerHtml() {
+    if (bannerDismissed) return "";
+    return `
+      <div id="newsletterBanner" class="relative mt-6 mb-2 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 text-white px-5 py-5 sm:px-7 sm:py-6 shadow-md">
+        <button
+          id="dismissNewsletterBanner"
+          type="button"
+          aria-label="Close banner"
+          class="absolute top-3 right-3.5 text-white/80 hover:text-white text-base leading-none font-bold px-1.5 py-0.5 rounded transition"
+        >&times;</button>
+
+        <div class="max-w-2xl mx-auto text-center">
+          <h3 class="text-base sm:text-lg font-bold tracking-tight">Attribution &amp; Tracking Notes</h3>
+          <p class="mt-1.5 text-xs sm:text-sm text-purple-100 leading-relaxed">
+            Stop Guessing. Scale Your Business with Maximum Accurate Data to make a data-driven decision for your highest business growth &mdash; from <span class="underline underline-offset-2 font-medium text-white">MD. Juwel Rana</span>.
+          </p>
+
+          <form id="newsletterBannerForm" class="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 max-w-xl mx-auto">
+            <input
+              id="newsletterEmailInput"
+              type="email"
+              required
+              placeholder="Enter your email for field notes"
+              class="flex-1 px-4 py-2.5 rounded-lg bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-white/80"
+            />
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-lg bg-indigo-950/80 hover:bg-indigo-950 text-white text-xs sm:text-sm font-semibold transition shrink-0"
+            >Notify Me</button>
+          </form>
+          <p id="newsletterFeedback" class="hidden mt-2 text-xs font-mono text-emerald-200"></p>
+        </div>
+      </div>
+    `;
+  }
+
+  function syncNewsletterBannerAfterTopPost() {
+    if (!topPostSlot) return;
+    const existing = document.getElementById("newsletterBanner");
+    if (existing) existing.remove();
+
+    const hasTopCard = Boolean(topPostSlot.querySelector("article"));
+    if (!hasTopCard || bannerDismissed) return;
+
+    topPostSlot.insertAdjacentHTML("afterend", renderNewsletterBannerHtml());
+
+    document.getElementById("dismissNewsletterBanner")?.addEventListener("click", () => {
+      bannerDismissed = true;
+      sessionStorage.setItem("newsletterBannerDismissed", "1");
+      document.getElementById("newsletterBanner")?.remove();
+    });
+
+    document.getElementById("newsletterBannerForm")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("newsletterEmailInput");
+      const feedback = document.getElementById("newsletterFeedback");
+      if (!input || !input.value.trim()) return;
+      if (feedback) {
+        feedback.textContent = `Subscribed (${input.value.trim()}) — field notes coming soon.`;
+        feedback.classList.remove("hidden");
+      }
+      input.value = "";
+    });
   }
 
   function renderCardVisual(post, isDetail = false) {
@@ -255,7 +322,7 @@
         if (activeCat !== "All") parts.push(`Category: ${activeCat}`);
         if (activeType) parts.push(`Type: ${activeType}`);
         if (activeQuery.trim()) parts.push(`Search: "${activeQuery.trim()}"`);
-        filterStatusText.textContent = `Showing ${filtered.length} matching post(s) across all pages (${parts.join(" &bull; ")})`;
+        filterStatusText.textContent = `Showing ${filtered.length} matching post(s) across all pages (${parts.join(" • ")})`;
       }
     } else {
       if (filterBanner) {
@@ -277,12 +344,18 @@
           .map((p) => renderCardHtml(p, false))
           .join("");
       }
+      syncNewsletterBannerAfterTopPost();
       bindPostLinks(topPostSlot);
       bindPostLinks(restPostsSlot);
     } else if (fallbackListView) {
       const totalPages = Math.max(1, Math.ceil(posts.length / perPage));
       const cardsHtml = visiblePosts.length
-        ? visiblePosts.map((p, idx) => renderCardHtml(p, idx === 0)).join("")
+        ? visiblePosts
+            .map((p, idx) =>
+              renderCardHtml(p, idx === 0) +
+              (idx === 0 ? renderNewsletterBannerHtml() : "")
+            )
+            .join("")
         : `<div class="py-12 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800 rounded-xl">No matching posts found.</div>`;
 
       const paginationHtml = isFiltering
