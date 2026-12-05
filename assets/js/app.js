@@ -1,7 +1,53 @@
 (function () {
+  const GTM_CONTAINER_ID = ""; // যেমন: "GTM-XXXXXXX" বসালে সব পেজে ডাইনামিকভাবে GTM লোড হবে
+
   const body = document.body;
   const currentPage = parseInt(body.getAttribute("data-page") || "1", 10);
   const perPage = parseInt(body.getAttribute("data-per-page") || "7", 10);
+
+  function injectGTM(containerId) {
+    if (!containerId || !/^GTM-[A-Z0-9]+$/i.test(containerId)) return;
+    if (document.getElementById("gtm-script-loader")) return;
+
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      "gtm.start": new Date().getTime(),
+      event: "gtm.js",
+    });
+
+    const script = document.createElement("script");
+    script.id = "gtm-script-loader";
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(
+      containerId
+    )}`;
+    document.head.appendChild(script);
+
+    const mountNoscript = () => {
+      if (document.getElementById("gtm-noscript-fallback")) return;
+      const noscript = document.createElement("noscript");
+      noscript.id = "gtm-noscript-fallback";
+      const iframe = document.createElement("iframe");
+      iframe.src = `https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(
+        containerId
+      )}`;
+      iframe.height = "0";
+      iframe.width = "0";
+      iframe.style.display = "none";
+      iframe.style.visibility = "hidden";
+      noscript.appendChild(iframe);
+      document.body.prepend(noscript);
+    };
+
+    if (document.body) {
+      mountNoscript();
+    } else {
+      window.addEventListener("DOMContentLoaded", mountNoscript, { once: true });
+    }
+  }
+
+  injectGTM(GTM_CONTAINER_ID);
+
   function getSortedPosts(items) {
     return [...items]
       .map((post, originalIndex) => ({ post, originalIndex }))
@@ -15,11 +61,12 @@
 
         return a.originalIndex - b.originalIndex;
       })
-      .map(item => item.post);
+      .map((item) => item.post);
   }
 
   const rawPosts = Array.isArray(window.POSTS) ? window.POSTS : [];
   const posts = getSortedPosts(rawPosts);
+  const totalPages = Math.max(1, Math.ceil(posts.length / perPage));
 
   const topPostSlot = document.getElementById("topPostSlot");
   const restPostsSlot = document.getElementById("restPostsSlot");
@@ -46,34 +93,34 @@
   function getNewsletterBannerHtml() {
     if (bannerDismissed) return "";
     return `
-      <div id="newsletterBanner" class="relative mt-6 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 text-white px-5 py-5 sm:px-7 sm:py-6 shadow-md">
+      <div id="newsletterBanner" class="relative my-7 rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-violet-600 text-white px-4 py-3.5 sm:px-6 sm:py-4 shadow-sm">
         <button
           id="dismissNewsletterBanner"
           type="button"
           aria-label="Close banner"
-          class="absolute top-3 right-3.5 text-white/80 hover:text-white text-base leading-none font-bold px-1.5 py-0.5 rounded transition"
+          class="absolute top-2.5 right-3 text-white/80 hover:text-white text-sm leading-none font-bold px-1.5 py-0.5 rounded transition"
         >&times;</button>
 
         <div class="max-w-2xl mx-auto text-center">
-          <h3 class="text-base sm:text-lg font-bold tracking-tight">Attribution &amp; Tracking Notes</h3>
-          <p class="mt-1.5 text-xs sm:text-sm text-purple-100 leading-relaxed">
+          <h3 class="text-sm sm:text-base font-bold tracking-tight">Attribution &amp; Tracking Notes</h3>
+          <p class="mt-1 text-xs text-purple-100 leading-snug">
             Stop Guessing. Scale Your Business with Maximum Accurate Data to make a data-driven decision for your highest business growth &mdash; from <span class="underline underline-offset-2 font-medium text-white">MD. Juwel Rana</span>.
           </p>
 
-          <form id="newsletterBannerForm" class="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 max-w-xl mx-auto">
+          <form id="newsletterBannerForm" class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2 max-w-lg mx-auto">
             <input
               id="newsletterEmailInput"
               type="email"
               required
               placeholder="Enter your email for field notes"
-              class="flex-1 px-4 py-2.5 rounded-lg bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-white/80"
+              class="flex-1 px-3.5 py-2 rounded-lg bg-white text-slate-800 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-white/80"
             />
             <button
               type="submit"
-              class="px-5 py-2.5 rounded-lg bg-indigo-950/80 hover:bg-indigo-950 text-white text-xs sm:text-sm font-semibold transition shrink-0"
+              class="px-4 py-2 rounded-lg bg-indigo-950/85 hover:bg-indigo-950 text-white text-xs sm:text-sm font-semibold transition shrink-0"
             >Notify Me</button>
           </form>
-          <p id="newsletterFeedback" class="hidden mt-2 text-xs font-mono text-emerald-200"></p>
+          <p id="newsletterFeedback" class="hidden mt-1.5 text-[11px] font-mono text-emerald-200"></p>
         </div>
       </div>
     `;
@@ -101,6 +148,23 @@
         feedback.classList.remove("hidden");
       }
       input.value = "";
+    });
+  }
+
+  function syncPaginationStrip(isFiltering) {
+    const homeSection = document.getElementById("homeSection");
+    if (!homeSection) return;
+
+    const labels = Array.from(homeSection.querySelectorAll("span")).filter((el) =>
+      /^page\s+\d+\s+of\s+\d+$/i.test(el.textContent.trim())
+    );
+
+    labels.forEach((el) => {
+      el.textContent = `page ${currentPage} of ${totalPages}`;
+      const strip = el.parentElement;
+      if (strip) {
+        strip.classList.toggle("hidden", Boolean(isFiltering));
+      }
     });
   }
 
@@ -340,10 +404,10 @@
           .join("");
       }
       mountNewsletterBanner();
+      syncPaginationStrip(isFiltering);
       bindPostLinks(topPostSlot);
       bindPostLinks(restPostsSlot);
     } else if (fallbackListView) {
-      const totalPages = Math.max(1, Math.ceil(posts.length / perPage));
       const cardsHtml = visiblePosts.length
         ? visiblePosts.map((p, idx) => renderCardHtml(p, idx === 0)).join("")
         : `<div class="py-12 text-center text-sm text-slate-500 border border-slate-200 dark:border-slate-800 rounded-xl">No matching posts found.</div>`;
