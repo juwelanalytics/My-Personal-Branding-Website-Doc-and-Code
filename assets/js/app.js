@@ -238,6 +238,24 @@
     });
   }
 
+  function mountTopAttributionStrip() {
+    const scrollSection = document.getElementById("scrollSection");
+    if (!scrollSection) return;
+    if (document.getElementById("topAttributionStrip")) return;
+
+    const stripHtml = `
+      <div id="topAttributionStrip" class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#161B22] px-5 sm:px-8 py-2 text-center text-xs text-slate-600 dark:text-slate-400">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-purple-600 inline-block"></span>
+          <span>2026 Attribution Notes: First-Party sGTM, CRM OCT, GA4 Custom Reporting &amp; BigQuery SQL &mdash;</span>
+          <a href="/#aboutSection" onclick="if (typeof showSection === 'function') { showSection('about'); return false; }" class="text-purple-700 dark:text-purple-400 font-medium hover:underline">View Full Stack</a>
+        </span>
+      </div>
+    `;
+
+    scrollSection.insertAdjacentHTML("afterbegin", stripHtml);
+  }
+
   function syncPaginationStrip(isFiltering) {
     const homeSection = document.getElementById("homeSection");
     if (!homeSection) return;
@@ -453,7 +471,7 @@
     });
   }
 
-  function renderPostList() {
+  function renderPostList() { mountTopAttributionStrip();
     const isFiltering =
       activeCat !== "All" || activeQuery.trim() !== "" || activeType !== "";
     const filtered = getFilteredPosts();
@@ -531,7 +549,7 @@
     if (fallbackListView) fallbackListView.classList.toggle("hidden", hidden);
   }
 
-  function openPostDetail(postId, pushState) {
+  function openPostDetail(postId, pushState) { mountTopAttributionStrip();
     const post = posts.find((p) => p.id === postId);
     if (!post || !detailView) return;
 
