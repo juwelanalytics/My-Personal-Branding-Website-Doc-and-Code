@@ -29,138 +29,248 @@ window.POSTS = [
     body: `
       <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">GoHighLevel Full-Funnel Attribution: Fixing Cross-Domain Iframes, sGTM &amp; CRM Offline Conversions</h1>
 
-      <p>GoHighLevel (GHL) has become the central operating system for thousands of marketing agencies, home service contractors, med spas, and high-ticket coaching businesses. Yet despite its automation power, nearly 80% of GHL ad accounts suffer from broken attribution—causing ad algorithms to optimize for junk leads while high-value closed deals remain invisible to Google Ads and Meta.</p>
+      <p>GoHighLevel (GHL) has become the central operating system for marketing agencies, home service contractors, clinics, and high-ticket consulting teams. Yet in real-world tracking audits, roughly four out of five GHL ad accounts suffer from broken attribution—causing bidding algorithms to chase cheap, unqualified form fills while high-margin closed deals remain invisible to Google Ads and Meta.</p>
+
+      <p>The root cause is structural. When a GHL form, survey, or booking calendar is embedded on an external landing page, it runs inside a cross-domain <code>&lt;iframe&gt;</code> that isolates browser storage and blocks parent-page tag listeners. Relying on a basic pixel snippet pasted into GHL funnel settings leaves click IDs stranded, breaks browser-to-server deduplication, and stops measurement right at the raw lead stage.</p>
 
       <div class="my-6 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/25 space-y-2">
         <div class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Core Architectural Takeaway</div>
         <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-          To fix GoHighLevel attribution permanently, stop relying on fragile third-party iframe pixels. Persist <strong>click IDs and UTMs in first-party storage</strong>, bridge embedded forms and calendars via <strong>URL parameter injection + <code>window.postMessage</code></strong>, deduplicate browser/server hits inside <strong>sGTM</strong>, and fire <strong>CRM pipeline webhooks</strong> on qualified stages and closed deals.
+          To make GoHighLevel attribution reliable end-to-end, separate capture from reporting across four clean layers: persist <strong>click IDs and UTMs in first-party storage</strong> on landing, bridge embedded iframes via <strong>URL parameter injection + <code>window.postMessage</code></strong>, deduplicate browser and server hits inside <strong>sGTM</strong>, and fire <strong>CRM pipeline webhooks</strong> when prospects show up to appointments or close into revenue.
         </p>
       </div>
 
       <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">1. Why Standard GoHighLevel Tracking Breaks</h2>
-      <p>When agencies rely on basic pixel snippets pasted into GHL funnel settings, three structural tracking failures occur immediately:</p>
+      <p>When teams rely only on default pixel embeds or GHL's out-of-the-box conversion settings, three silent failures distort ad performance:</p>
       <ul class="list-disc pl-6 space-y-2">
-        <li><strong>The Cross-Domain Iframe Blind Spot:</strong> When a GHL form, survey, or booking calendar is embedded inside an external WordPress, Webflow, or custom landing page, it loads inside a third-party <code>&lt;iframe&gt;</code> (typically hosted on <code>api.leadconnectorhq.com</code> or <code>msgsndr.com</code>). The parent website's Google Tag Manager container cannot natively read form submissions or button clicks happening inside that child iframe.</li>
-        <li><strong>Click ID &amp; UTM Loss Across Steps:</strong> Visitors landing with <code>gclid</code>, <code>fbclid</code>, <code>wbraid</code>, or <code>utm_campaign</code> parameters frequently lose those identifiers when navigating between main domains, subdomains, and embedded calendar widgets—resulting in CRM contacts being bucketed under <em>Direct Traffic</em>.</li>
-        <li><strong>Lead-Volume Optimization Trap:</strong> Optimizing Meta or Google campaigns purely on raw form fills trains bidding algorithms to find cheap form-submitters rather than qualified buyers who show up to appointments and pay invoices.</li>
+        <li><strong>The Cross-Domain Iframe Blind Spot:</strong> Embedded GHL forms, surveys, and calendars load from third-party hosts (typically <code>api.leadconnectorhq.com</code> or <code>msgsndr.com</code>). Because of browser same-origin isolation, your parent website's Google Tag Manager container cannot natively inspect form inputs or submit clicks inside that child iframe.</li>
+        <li><strong>Click ID &amp; UTM Loss Across Multi-Step Journeys:</strong> Visitors arriving with <code>gclid</code>, <code>fbclid</code>, <code>wbraid</code>, or <code>utm_campaign</code> tags frequently lose those parameters when moving across pages, subdomains, or embedded calendar widgets—bucketing paid leads under <em>Direct</em> or <em>Unattributed</em> in CRM reports.</li>
+        <li><strong>Raw-Lead Optimization Trap:</strong> Optimizing Meta or Google Ads solely on instant form submissions trains Smart Bidding to find people who fill out forms easily—not prospects who answer phone calls, attend consultations, and pay invoices.</li>
       </ul>
 
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">2. The End-to-End First-Party GHL Attribution Architecture</h2>
-      <p>To eliminate data loss and feed revenue-grade signals back to ad platforms, we decouple tracking from fragile browser cookies and build a four-layer pipeline:</p>
-      <ol class="list-decimal pl-6 space-y-2">
-        <li><strong>First-Party Parameter Persistence Layer:</strong> Capture all URL click IDs and UTM parameters on initial landing and store them in first-party cookies and <code>localStorage</code> with a 90-day attribution window.</li>
-        <li><strong>Cross-Domain Iframe Bridge (<code>postMessage</code> + Hidden Fields):</strong> Inject stored attribution parameters directly into the GHL iframe URL or hidden form fields, while listening for submission events via a secure <code>window.postMessage</code> listener in web GTM.</li>
-        <li><strong>Server-Side GTM (sGTM) Event Deduplication:</strong> Route browser events and server webhooks through a custom first-party tracking subdomain (e.g., <code>metrics.yourdomain.com</code>) hosted on Cloudflare Workers or Stape to bypass ITP/ad-blocker restrictions and deduplicate Meta CAPI + GA4 events via a shared <code>event_id</code>.</li>
-        <li><strong>CRM Pipeline Webhook Loop (Offline Conversion Tracking):</strong> Trigger automated webhooks from GoHighLevel Workflows whenever a contact moves to <em>Appointment Booked</em>, <em>Qualified Opportunity</em>, or <em>Closed Won</em>—dispatching hashed customer PII (SHA-256) and actual deal value back to Google Ads Enhanced Conversions for Leads and Meta Conversions API.</li>
-      </ol>
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">2. Default GHL Setup vs. First-Party sGTM + CRM OCT Architecture</h2>
+      <p>Comparing the standard setup against a full-funnel first-party pipeline highlights exactly where signal loss and duplicate counting are eliminated:</p>
+
+      <div class="overflow-x-auto my-5 rounded-xl border border-slate-200 dark:border-slate-800">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-mono text-xs">
+              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">Measurement Layer</th>
+              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">Default GHL Setup</th>
+              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">First-Party sGTM + CRM OCT</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+            <tr>
+              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Click ID &amp; UTM Capture</td>
+              <td class="py-2.5 px-3.5">Relies on current URL query string at submit time; easily dropped on embeds or navigation.</td>
+              <td class="py-2.5 px-3.5">Captured on landing into first-party storage and injected dynamically into GHL iframe URLs.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Iframe Conversion Trigger</td>
+              <td class="py-2.5 px-3.5">Redirect URL guesses or isolated iframe scripts with no parent context.</td>
+              <td class="py-2.5 px-3.5">Verified <code>window.postMessage</code> listener pushes clean event + unique <code>event_id</code> to parent <code>dataLayer</code>.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Browser + Server Deduplication</td>
+              <td class="py-2.5 px-3.5">Separate Pixel and native webhook hits often lack shared <code>event_id</code> or parent <code>_fbp</code>.</td>
+              <td class="py-2.5 px-3.5">Single sGTM container shares identical <code>event_name</code> and <code>event_id</code> across Pixel, CAPI, and GA4.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Downstream Revenue Feedback</td>
+              <td class="py-2.5 px-3.5">Stops at top-of-funnel form fill regardless of lead quality or deal outcome.</td>
+              <td class="py-2.5 px-3.5">CRM stage webhooks sync qualified appointments and closed-won deal value to Google Ads &amp; Meta.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">3. Step-by-Step Implementation Blueprint</h2>
 
-      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step A: Capturing &amp; Passing Attribution Parameters into Embedded Iframes</h3>
-      <p>Before the GHL form or calendar loads, your parent page must persist incoming query parameters and dynamically append them to the iframe source URL so GHL's native hidden fields capture them automatically:</p>
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step A: Persisting Attribution Parameters &amp; Injecting into GHL Iframes</h3>
+      <p>On initial landing, capture all ad click identifiers and UTM parameters into first-party storage, then append those stored values onto any embedded LeadConnector or GHL iframe URL so hidden fields populate automatically:</p>
       <pre class="p-4 rounded-xl bg-slate-950 text-slate-100 text-xs overflow-x-auto border border-slate-800"><code>&lt;script&gt;
 (function() {
-  const paramsToTrack = ['gclid', 'fbclid', 'wbraid', 'gbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  const paramsToTrack = [
+    'gclid', 'fbclid', 'wbraid', 'gbraid',
+    'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'
+  ];
   const urlParams = new URLSearchParams(window.location.search);
 
-  paramsToTrack.forEach(param =&gt; {
+  paramsToTrack.forEach(function(param) {
     const val = urlParams.get(param);
     if (val) {
       localStorage.setItem('fp_' + param, val);
     }
   });
 
-  // Append stored parameters to all LeadConnector / GHL iframes
-  document.querySelectorAll('iframe[src*="leadconnectorhq.com"], iframe[src*="msgsndr.com"]').forEach(iframe =&gt; {
-    try {
-      const iframeUrl = new URL(iframe.src);
-      paramsToTrack.forEach(param =&gt; {
-        const storedVal = localStorage.getItem('fp_' + param);
-        if (storedVal &amp;&amp; !iframeUrl.searchParams.has(param)) {
-          iframeUrl.searchParams.set(param, storedVal);
+  function enrichGhlIframes() {
+    document.querySelectorAll('iframe[src*="leadconnectorhq.com"], iframe[src*="msgsndr.com"]').forEach(function(iframe) {
+      try {
+        const iframeUrl = new URL(iframe.src);
+        let updated = false;
+        paramsToTrack.forEach(function(param) {
+          const storedVal = localStorage.getItem('fp_' + param);
+          if (storedVal &amp;&amp; !iframeUrl.searchParams.has(param)) {
+            iframeUrl.searchParams.set(param, storedVal);
+            updated = true;
+          }
+        });
+        if (updated) {
+          iframe.src = iframeUrl.toString();
         }
+      } catch (e) {
+        // Skip malformed or cross-origin restricted src attributes safely
+      }
+    });
+  }
+
+  enrichGhlIframes();
+})();
+&lt;/script&gt;</code></pre>
+
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step B: Capturing GHL Iframe Submissions via <code>postMessage</code> in Web GTM</h3>
+      <p>When a visitor completes an embedded GHL form, survey, or calendar booking, the child frame dispatches a message to the parent window. A Custom HTML listener in web GTM validates the sender origin, generates a single unique <code>event_id</code>, and pushes a clean conversion event to the <code>dataLayer</code>:</p>
+      <pre class="p-4 rounded-xl bg-slate-950 text-slate-100 text-xs overflow-x-auto border border-slate-800"><code>&lt;script&gt;
+(function() {
+  let lastGhlConversionTs = 0;
+
+  window.addEventListener('message', function(event) {
+    if (!event.origin || (!event.origin.includes('leadconnectorhq.com') &amp;&amp; !event.origin.includes('msgsndr.com'))) {
+      return;
+    }
+
+    let payload = event.data;
+    if (typeof payload === 'string') {
+      try { payload = JSON.parse(payload); } catch (e) { /* keep raw string */ }
+    }
+
+    const rawString = typeof event.data === 'string' ? event.data : JSON.stringify(payload || {});
+    const isFormOrBooking =
+      (payload &amp;&amp; (payload.type === 'form-submit' || payload.action === 'booking_confirmed')) ||
+      rawString.includes('set-sticky-contacts');
+
+    // Guard against duplicate postMessage bursts within 3 seconds
+    const now = Date.now();
+    if (isFormOrBooking &amp;&amp; (now - lastGhlConversionTs &gt; 3000)) {
+      lastGhlConversionTs = now;
+      const eventId = 'ghl_' + now + '_' + Math.random().toString(36).substring(2, 9);
+
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({
+        event: 'ghl_lead_converted',
+        event_id: eventId,
+        lead_source: localStorage.getItem('fp_utm_source') || 'direct',
+        lead_medium: localStorage.getItem('fp_utm_medium') || '(none)',
+        lead_campaign: localStorage.getItem('fp_utm_campaign') || '(not set)',
+        gclid: localStorage.getItem('fp_gclid') || '',
+        fbclid: localStorage.getItem('fp_fbclid') || ''
       });
-      iframe.src = iframeUrl.toString();
-    } catch (e) {
-      console.warn('GHL Iframe attribution append skipped:', e);
     }
   });
 })();
 &lt;/script&gt;</code></pre>
 
-      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step B: Listening to GHL Iframe Submissions in Web GTM</h3>
-      <p>Once a user submits the embedded GHL form or books a calendar slot, GHL broadcasts a message event to the parent window. A Custom HTML listener in Google Tag Manager captures this payload and pushes a clean, structured event into the <code>dataLayer</code>:</p>
-      <pre class="p-4 rounded-xl bg-slate-950 text-slate-100 text-xs overflow-x-auto border border-slate-800"><code>&lt;script&gt;
-window.addEventListener('message', function(event) {
-  if (!event.origin.includes('leadconnectorhq.com') &amp;&amp; !event.origin.includes('msgsndr.com')) return;
-
-  let payload = event.data;
-  if (typeof payload === 'string') {
-    try { payload = JSON.parse(payload); } catch (e) { return; }
-  }
-
-  // Detect GHL form or calendar confirmation state
-  if (payload &amp;&amp; (payload.type === 'form-submit' || payload.action === 'booking_confirmed' || event.data.toString().includes('set-sticky-contacts'))) {
-    const eventId = 'ghl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: 'ghl_lead_converted',
-      event_id: eventId,
-      lead_source: localStorage.getItem('fp_utm_source') || 'direct',
-      gclid: localStorage.getItem('fp_gclid') || '',
-      fbclid: localStorage.getItem('fp_fbclid') || ''
-    });
-  }
-});
-&lt;/script&gt;</code></pre>
-
-      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step C: Mapping First-Touch vs. Last-Touch Custom Fields in GHL</h3>
-      <p>Inside GoHighLevel, create dedicated custom contact fields separated into two distinct buckets so marketing teams can measure both acquisition discovery and closing touchpoints:</p>
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step C: Separating First-Touch vs. Latest-Touch Custom Fields in GHL</h3>
+      <p>Inside GoHighLevel, create two parallel sets of custom contact fields so acquisition discovery and closing touchpoints never overwrite each other:</p>
       <ul class="list-disc pl-6 space-y-2">
-        <li><strong>First-Touch Fields (Write Once — Do Not Overwrite):</strong> <code>ft_utm_source</code>, <code>ft_utm_medium</code>, <code>ft_utm_campaign</code>, <code>ft_gclid</code>, <code>ft_fbclid</code>, <code>ft_landing_page</code>.</li>
-        <li><strong>Latest-Touch Fields (Overwrite on Every New Session):</strong> <code>lt_utm_source</code>, <code>lt_utm_medium</code>, <code>lt_utm_campaign</code>, <code>lt_gclid</code>, <code>lt_fbclid</code>.</li>
+        <li><strong>First-Touch Fields (Write Once — Lock After Initial Capture):</strong> <code>ft_utm_source</code>, <code>ft_utm_medium</code>, <code>ft_utm_campaign</code>, <code>ft_gclid</code>, <code>ft_fbclid</code>, <code>ft_landing_page</code>.</li>
+        <li><strong>Latest-Touch Fields (Update on Every New Form/Booking):</strong> <code>lt_utm_source</code>, <code>lt_utm_medium</code>, <code>lt_utm_campaign</code>, <code>lt_gclid</code>, <code>lt_fbclid</code>.</li>
       </ul>
-      <p>Using a GHL Workflow condition (<em>"If First-Touch Source is Empty &rarr; Copy Latest-Touch to First-Touch"</em>), you preserve original customer acquisition data even if a lead returns six weeks later via a branded search or email sequence.</p>
+      <p>In a GHL Workflow triggered on contact creation or form submission, add an <em>If/Else</em> check: if <code>ft_utm_source</code> is empty, copy the incoming <code>lt_*</code> fields into <code>ft_*</code>. If <code>ft_utm_source</code> is already populated, leave the original acquisition fields untouched.</p>
 
-      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step D: Server-Side Offline Conversion Sync via sGTM Webhooks</h3>
-      <p>The highest-leverage step happens after the sales team works the lead inside the GHL Opportunities pipeline. When an opportunity stage changes to <strong>Appointment Showed</strong> or <strong>Closed Won</strong>:</p>
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step D: CRM Pipeline Webhooks to sGTM, Google Ads OCT &amp; Meta CAPI</h3>
+      <p>The highest-leverage optimization happens downstream when sales moves an opportunity to <strong>Appointment Showed</strong> or <strong>Closed Won</strong>. Configure a GHL Workflow Webhook action to POST a structured JSON payload to your first-party sGTM endpoint (<code>https://metrics.yourdomain.com/ghl-webhook</code>):</p>
+      <pre class="p-4 rounded-xl bg-slate-950 text-slate-100 text-xs overflow-x-auto border border-slate-800"><code>{
+  "event_name": "offline_closed_won",
+  "event_id": "ghl_opp_{{opportunity.id}}_{{opportunity.stage_id}}",
+  "event_time": "{{right_now.timestamp}}",
+  "currency": "USD",
+  "value": "{{opportunity.lead_value}}",
+  "user_data": {
+    "email": "{{contact.email}}",
+    "phone": "{{contact.phone_raw}}",
+    "first_name": "{{contact.first_name}}",
+    "last_name": "{{contact.last_name}}"
+  },
+  "attribution": {
+    "gclid": "{{contact.ft_gclid}}",
+    "fbclid": "{{contact.ft_fbclid}}",
+    "utm_source": "{{contact.ft_utm_source}}",
+    "utm_medium": "{{contact.ft_utm_medium}}",
+    "utm_campaign": "{{contact.ft_utm_campaign}}"
+  }
+}</code></pre>
+
+      <p>Inside your Server-Side GTM container, a custom webhook client parses this payload, normalizes email and E.164 phone strings before SHA-256 hashing, and dispatches conversions cleanly across destinations:</p>
+
+      <div class="overflow-x-auto my-5 rounded-xl border border-slate-200 dark:border-slate-800">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-mono text-xs">
+              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">Destination</th>
+              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">Required Keys &amp; Formatting</th>
+              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">Deduplication &amp; Guardrail</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+            <tr>
+              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Meta Conversions API</td>
+              <td class="py-2.5 px-3.5"><code>event_name</code> (<code>Schedule</code> / <code>Purchase</code>), <code>action_source: "system_generated"</code>, SHA-256 email/phone, <code>fbc</code>/<code>fbp</code>.</td>
+              <td class="py-2.5 px-3.5">Deterministic <code>event_id</code> tied to Opportunity ID + Stage ID prevents retry inflation.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Google Ads Offline Conv.</td>
+              <td class="py-2.5 px-3.5"><code>gclid</code> (when present) + hashed email/phone (Enhanced Conversions for Leads), conversion timestamp, value, currency.</td>
+              <td class="py-2.5 px-3.5">Exclude records missing both <code>gclid</code> and valid user identifiers; keep timestamps within 90-day click window.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">BigQuery &amp; Looker Studio</td>
+              <td class="py-2.5 px-3.5">Raw stage transition log with <code>opportunity_id</code>, <code>ft_utm_*</code>, stage timestamp, and deal value.</td>
+              <td class="py-2.5 px-3.5">Deduplicate on <code>event_id</code> in SQL views for accurate channel CAC and pipeline ROAS.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">4. Real-World Edge Cases That Break GHL Attribution Quietly</h2>
+      <ul class="list-disc pl-6 space-y-2">
+        <li><strong>Lazy-Loaded or Modal Iframes:</strong> If a GHL calendar or form opens inside a pop-up modal after initial page load, run your iframe parameter injection inside a <code>MutationObserver</code> or modal-open callback so newly injected iframes still receive stored click IDs.</li>
+        <li><strong>Sales Reps Moving Opportunities Back and Forth:</strong> If a pipeline card moves from <em>Closed Won</em> back to <em>Follow Up</em> and then to <em>Closed Won</em> again, an unguarded workflow will fire two revenue conversions. Use a custom checkbox/tag (e.g., <code>oct_won_synced</code>) in GHL so each revenue milestone fires once per opportunity.</li>
+        <li><strong>Unformatted Phone Numbers Breaking Hash Matching:</strong> GHL contacts often store local numbers without a country code (e.g., <code>(555) 234-5678</code>). Always normalize phone numbers to clean E.164 digits (such as <code>+15552345678</code>) before SHA-256 hashing.</li>
+        <li><strong>Empty Deal Values on Won Opportunities:</strong> If reps mark deals as <em>Closed Won</em> with <code>$0</code> or blank value, value-based bidding loses signal. Require a valid deal value in GHL stage rules or fall back to a documented average contract value.</li>
+      </ul>
+
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">5. Pre-Launch Verification &amp; QA Checklist</h2>
       <ol class="list-decimal pl-6 space-y-2">
-        <li>GHL fires a <strong>Custom Webhook</strong> POST request to your Server-Side GTM endpoint (<code>https://metrics.yourdomain.com/ghl-webhook</code>).</li>
-        <li>The JSON payload sends normalized email, phone (E.164 format), <code>gclid</code>, <code>fbp</code>/<code>fbc</code> cookies, deal currency, and actual invoice value.</li>
-        <li>A custom sGTM client parses the webhook, SHA-256 hashes user identifiers, and dispatches:
-          <ul class="list-disc pl-6 space-y-1.5 mt-1.5">
-            <li><strong>Meta Conversions API (CAPI):</strong> Fires <code>Schedule</code> or <code>Purchase</code> with <code>action_source: "system_generated"</code> and high Event Match Quality (EMQ 8.5+).</li>
-            <li><strong>Google Ads Offline Conversion / Enhanced Conversions for Leads:</strong> Uploads the conversion tied to the exact <code>gclid</code> or hashed email/phone so Smart Bidding shifts budget toward high-margin keywords.</li>
-            <li><strong>BigQuery &amp; Looker Studio Warehouse:</strong> Streams every stage transition into BigQuery for true cohort CAC, pipeline velocity, and channel-by-channel ROAS reporting.</li>
-          </ul>
-        </li>
+        <li><strong>Tagged Landing &amp; Iframe Inspection:</strong> Open a landing page with test <code>?gclid=test_123&amp;utm_source=google&amp;utm_campaign=audit</code> parameters and inspect the embedded GHL iframe <code>src</code> in DevTools to verify parameters appended cleanly.</li>
+        <li><strong>Browser Conversion &amp; Deduplication Check:</strong> Submit a test form/booking and confirm <code>ghl_lead_converted</code> fires once in GTM Preview with a unique <code>event_id</code> shared across Meta Pixel, Meta CAPI, and GA4 DebugView.</li>
+        <li><strong>CRM Field Persistence Audit:</strong> Open the newly created contact in GHL and verify <code>ft_gclid</code>, <code>ft_utm_source</code>, and <code>ft_utm_campaign</code> populated accurately.</li>
+        <li><strong>Stage Webhook &amp; Retry Test:</strong> Move the test opportunity to <em>Closed Won</em> with a sample deal value, verify a <code>200 OK</code> payload inside sGTM Preview, and confirm moving the stage twice does not fire a second conversion.</li>
       </ol>
 
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">4. Pre-Launch Verification &amp; QA Checklist</h2>
-      <ul class="list-disc pl-6 space-y-2">
-        <li><strong>Cross-Domain Storage Check:</strong> Confirm <code>gclid</code> and <code>fbclid</code> persist from initial ad click through embedded GHL calendar confirmation into the Contact record's Custom Fields.</li>
-        <li><strong>Event Deduplication Audit:</strong> Verify in Meta Events Manager and GA4 DebugView that browser and server events share an identical <code>event_id</code> with zero double-counting.</li>
-        <li><strong>Webhook Payload Validation:</strong> Test a dummy opportunity moving to <em>Closed Won</em> in GHL and verify <code>200 OK</code> responses inside sGTM Preview mode with properly formatted E.164 phone numbers and currency values.</li>
-        <li><strong>Attribution Integrity Report:</strong> Cross-check GHL Opportunity revenue by <code>ft_utm_campaign</code> against Looker Studio dashboards to ensure less than 3% unattributed variance.</li>
-      </ul>
-
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">5. Business Impact for Agencies &amp; Service Brands</h2>
-      <p>Implementing a unified GoHighLevel server-side attribution pipeline transforms reporting from guesswork into verifiable unit economics. Agencies retain clients longer with transparent Looker Studio ROI dashboards, while service businesses consistently reduce wasted ad spend by 25%–40% once Google and Meta algorithms optimize strictly on qualified appointments and closed revenue.</p>
-
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">Frequently Asked Questions</h2>
-      <div class="space-y-4 pt-2">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">Frequently Asked Questions (FAQ)</h2>
+      <div class="space-y-4 pt-1">
         <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
-          <h3 class="font-bold text-slate-900 dark:text-white text-base">1. Why doesn't GHL's built-in Facebook CAPI integration deduplicate properly with embedded forms?</h3>
-          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">When a form or calendar is embedded on an external domain, GHL's native webhook often lacks the parent page's <code>_fbp</code>/<code>_fbc</code> cookies and shares no matching <code>event_id</code> with the parent site's browser Pixel—leading to lower Event Match Quality or duplicate lead counts.</p>
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">1. Why doesn't GHL's built-in Facebook CAPI workflow action deduplicate properly with embedded forms?</h3>
+          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">When a form or calendar is embedded inside an iframe on an external domain, GHL's native webhook lacks the parent page's <code>_fbp</code> cookie and does not share the parent Pixel's <code>event_id</code>—leading to lower Event Match Quality or double-counted leads.</p>
         </div>
         <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
-          <h3 class="font-bold text-slate-900 dark:text-white text-base">2. How long does Google Ads allow offline <code>gclid</code> conversion uploads after the initial click?</h3>
-          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">Google Ads accepts offline click conversions for up to 90 days after the ad click, making it ideal for multi-week sales cycles in high-ticket services, clinics, and B2B funnels.</p>
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">2. How long after an ad click can GoHighLevel upload offline <code>gclid</code> conversions to Google Ads?</h3>
+          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">Google Ads accepts offline click conversions for up to 90 days after the initial ad click, making it well suited for multi-week sales cycles in home services, medical clinics, and B2B consulting.</p>
+        </div>
+        <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">3. What if a lead books an appointment weeks later after returning via direct traffic?</h3>
+          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">Because your GHL workflow locks the First-Touch custom fields (<code>ft_gclid</code>, <code>ft_utm_campaign</code>) on initial capture and prevents blank overwrites, the downstream opportunity webhook still credits the original acquisition campaign accurately.</p>
+        </div>
+        <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">4. Should we optimize ad campaigns on "Appointment Booked" or "Closed Won"?</h3>
+          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">If your account generates fewer than 15–20 closed deals per month per campaign, optimize primary bidding on a higher-volume qualified milestone (like <em>Appointment Showed</em> or <em>Qualified Opportunity</em>) while passing <em>Closed Won</em> value for ROAS reporting and secondary optimization.</p>
         </div>
       </div>
-    `
+`
   },
+  
   {
     id: "cloudflare-sgtm-ga4-capi",
     kind: "Guide",
