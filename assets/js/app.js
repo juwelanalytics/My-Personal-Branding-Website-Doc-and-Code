@@ -245,8 +245,8 @@
 
     const stripHtml = `
       <div id="topAttributionStrip" class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#161B22] px-5 sm:px-8 py-2 text-center text-xs text-slate-600 dark:text-slate-400">
-        <span class="inline-flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-purple-600 inline-block"></span>
+        <span class="inline-flex items-center gap-1.5 leading-none">
+          <span class="text-sm" aria-hidden="true">📢</span>
           <span>2026 Attribution Notes: First-Party sGTM, CRM OCT, GA4 Custom Reporting &amp; BigQuery SQL &mdash;</span>
           <a href="/#aboutSection" onclick="if (typeof showSection === 'function') { showSection('about'); return false; }" class="text-purple-700 dark:text-purple-400 font-medium hover:underline">View Full Stack</a>
         </span>
