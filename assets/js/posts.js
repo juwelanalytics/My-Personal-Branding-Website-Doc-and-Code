@@ -1,5 +1,167 @@
 window.POSTS = [
   {
+    id: "gohighlevel-sgtm-iframe-attribution-offline-conversions",
+    kind: "Guide",
+    title: "GoHighLevel Full-Funnel Attribution: Fixing Cross-Domain Iframes, sGTM & CRM Offline Conversions",
+    date: "December 6, 2026",
+    category: "sGTM & CRM Attribution",
+    tags: [
+      "GoHighLevel",
+      "Server-Side GTM",
+      "CRM Attribution",
+      "Offline Conversions",
+      "Meta CAPI",
+      "First-Party Data"
+    ],
+    comments: 0,
+    thumbBg: "from-emerald-950 via-teal-950 to-slate-950",
+    thumbBadge: "GHL + sGTM + CAPI",
+    thumbTitle: "Full-Funnel CRM Attribution",
+    visual: {
+      mode: "flow",
+      header: "GHL IFRAME &rarr; sGTM &rarr; CRM CAPI",
+      mainBox: "metrics.yourdomain.com/ghl-webhook",
+      subCode: "postMessage + gclid/fbclid &bull; SHA-256 OCT",
+      statusText: "200 OK",
+      footerNote: "Cross-Domain Iframe & Offline Pipeline Sync"
+    },
+    summary: "Why default GoHighLevel tracking breaks on embedded forms and calendars—and the complete first-party architecture to capture click IDs, bridge cross-domain iframes, and sync pipeline stage revenue back to Google Ads and Meta CAPI.",
+    body: `
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">GoHighLevel Full-Funnel Attribution: Fixing Cross-Domain Iframes, sGTM &amp; CRM Offline Conversions</h1>
+
+      <p>GoHighLevel (GHL) has become the central operating system for thousands of marketing agencies, home service contractors, med spas, and high-ticket coaching businesses. Yet despite its automation power, nearly 80% of GHL ad accounts suffer from broken attribution—causing ad algorithms to optimize for junk leads while high-value closed deals remain invisible to Google Ads and Meta.</p>
+
+      <div class="my-6 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/25 space-y-2">
+        <div class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Core Architectural Takeaway</div>
+        <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+          To fix GoHighLevel attribution permanently, stop relying on fragile third-party iframe pixels. Persist <strong>click IDs and UTMs in first-party storage</strong>, bridge embedded forms and calendars via <strong>URL parameter injection + <code>window.postMessage</code></strong>, deduplicate browser/server hits inside <strong>sGTM</strong>, and fire <strong>CRM pipeline webhooks</strong> on qualified stages and closed deals.
+        </p>
+      </div>
+
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">1. Why Standard GoHighLevel Tracking Breaks</h2>
+      <p>When agencies rely on basic pixel snippets pasted into GHL funnel settings, three structural tracking failures occur immediately:</p>
+      <ul class="list-disc pl-6 space-y-2">
+        <li><strong>The Cross-Domain Iframe Blind Spot:</strong> When a GHL form, survey, or booking calendar is embedded inside an external WordPress, Webflow, or custom landing page, it loads inside a third-party <code>&lt;iframe&gt;</code> (typically hosted on <code>api.leadconnectorhq.com</code> or <code>msgsndr.com</code>). The parent website's Google Tag Manager container cannot natively read form submissions or button clicks happening inside that child iframe.</li>
+        <li><strong>Click ID &amp; UTM Loss Across Steps:</strong> Visitors landing with <code>gclid</code>, <code>fbclid</code>, <code>wbraid</code>, or <code>utm_campaign</code> parameters frequently lose those identifiers when navigating between main domains, subdomains, and embedded calendar widgets—resulting in CRM contacts being bucketed under <em>Direct Traffic</em>.</li>
+        <li><strong>Lead-Volume Optimization Trap:</strong> Optimizing Meta or Google campaigns purely on raw form fills trains bidding algorithms to find cheap form-submitters rather than qualified buyers who show up to appointments and pay invoices.</li>
+      </ul>
+
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">2. The End-to-End First-Party GHL Attribution Architecture</h2>
+      <p>To eliminate data loss and feed revenue-grade signals back to ad platforms, we decouple tracking from fragile browser cookies and build a four-layer pipeline:</p>
+      <ol class="list-decimal pl-6 space-y-2">
+        <li><strong>First-Party Parameter Persistence Layer:</strong> Capture all URL click IDs and UTM parameters on initial landing and store them in first-party cookies and <code>localStorage</code> with a 90-day attribution window.</li>
+        <li><strong>Cross-Domain Iframe Bridge (<code>postMessage</code> + Hidden Fields):</strong> Inject stored attribution parameters directly into the GHL iframe URL or hidden form fields, while listening for submission events via a secure <code>window.postMessage</code> listener in web GTM.</li>
+        <li><strong>Server-Side GTM (sGTM) Event Deduplication:</strong> Route browser events and server webhooks through a custom first-party tracking subdomain (e.g., <code>metrics.yourdomain.com</code>) hosted on Cloudflare Workers or Stape to bypass ITP/ad-blocker restrictions and deduplicate Meta CAPI + GA4 events via a shared <code>event_id</code>.</li>
+        <li><strong>CRM Pipeline Webhook Loop (Offline Conversion Tracking):</strong> Trigger automated webhooks from GoHighLevel Workflows whenever a contact moves to <em>Appointment Booked</em>, <em>Qualified Opportunity</em>, or <em>Closed Won</em>—dispatching hashed customer PII (SHA-256) and actual deal value back to Google Ads Enhanced Conversions for Leads and Meta Conversions API.</li>
+      </ol>
+
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">3. Step-by-Step Implementation Blueprint</h2>
+
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step A: Capturing &amp; Passing Attribution Parameters into Embedded Iframes</h3>
+      <p>Before the GHL form or calendar loads, your parent page must persist incoming query parameters and dynamically append them to the iframe source URL so GHL's native hidden fields capture them automatically:</p>
+      <pre class="p-4 rounded-xl bg-slate-950 text-slate-100 text-xs overflow-x-auto border border-slate-800"><code>&lt;script&gt;
+(function() {
+  const paramsToTrack = ['gclid', 'fbclid', 'wbraid', 'gbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
+  const urlParams = new URLSearchParams(window.location.search);
+
+  paramsToTrack.forEach(param =&gt; {
+    const val = urlParams.get(param);
+    if (val) {
+      localStorage.setItem('fp_' + param, val);
+    }
+  });
+
+  // Append stored parameters to all LeadConnector / GHL iframes
+  document.querySelectorAll('iframe[src*="leadconnectorhq.com"], iframe[src*="msgsndr.com"]').forEach(iframe =&gt; {
+    try {
+      const iframeUrl = new URL(iframe.src);
+      paramsToTrack.forEach(param =&gt; {
+        const storedVal = localStorage.getItem('fp_' + param);
+        if (storedVal &amp;&amp; !iframeUrl.searchParams.has(param)) {
+          iframeUrl.searchParams.set(param, storedVal);
+        }
+      });
+      iframe.src = iframeUrl.toString();
+    } catch (e) {
+      console.warn('GHL Iframe attribution append skipped:', e);
+    }
+  });
+})();
+&lt;/script&gt;</code></pre>
+
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step B: Listening to GHL Iframe Submissions in Web GTM</h3>
+      <p>Once a user submits the embedded GHL form or books a calendar slot, GHL broadcasts a message event to the parent window. A Custom HTML listener in Google Tag Manager captures this payload and pushes a clean, structured event into the <code>dataLayer</code>:</p>
+      <pre class="p-4 rounded-xl bg-slate-950 text-slate-100 text-xs overflow-x-auto border border-slate-800"><code>&lt;script&gt;
+window.addEventListener('message', function(event) {
+  if (!event.origin.includes('leadconnectorhq.com') &amp;&amp; !event.origin.includes('msgsndr.com')) return;
+
+  let payload = event.data;
+  if (typeof payload === 'string') {
+    try { payload = JSON.parse(payload); } catch (e) { return; }
+  }
+
+  // Detect GHL form or calendar confirmation state
+  if (payload &amp;&amp; (payload.type === 'form-submit' || payload.action === 'booking_confirmed' || event.data.toString().includes('set-sticky-contacts'))) {
+    const eventId = 'ghl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: 'ghl_lead_converted',
+      event_id: eventId,
+      lead_source: localStorage.getItem('fp_utm_source') || 'direct',
+      gclid: localStorage.getItem('fp_gclid') || '',
+      fbclid: localStorage.getItem('fp_fbclid') || ''
+    });
+  }
+});
+&lt;/script&gt;</code></pre>
+
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step C: Mapping First-Touch vs. Last-Touch Custom Fields in GHL</h3>
+      <p>Inside GoHighLevel, create dedicated custom contact fields separated into two distinct buckets so marketing teams can measure both acquisition discovery and closing touchpoints:</p>
+      <ul class="list-disc pl-6 space-y-2">
+        <li><strong>First-Touch Fields (Write Once — Do Not Overwrite):</strong> <code>ft_utm_source</code>, <code>ft_utm_medium</code>, <code>ft_utm_campaign</code>, <code>ft_gclid</code>, <code>ft_fbclid</code>, <code>ft_landing_page</code>.</li>
+        <li><strong>Latest-Touch Fields (Overwrite on Every New Session):</strong> <code>lt_utm_source</code>, <code>lt_utm_medium</code>, <code>lt_utm_campaign</code>, <code>lt_gclid</code>, <code>lt_fbclid</code>.</li>
+      </ul>
+      <p>Using a GHL Workflow condition (<em>"If First-Touch Source is Empty &rarr; Copy Latest-Touch to First-Touch"</em>), you preserve original customer acquisition data even if a lead returns six weeks later via a branded search or email sequence.</p>
+
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white pt-2">Step D: Server-Side Offline Conversion Sync via sGTM Webhooks</h3>
+      <p>The highest-leverage step happens after the sales team works the lead inside the GHL Opportunities pipeline. When an opportunity stage changes to <strong>Appointment Showed</strong> or <strong>Closed Won</strong>:</p>
+      <ol class="list-decimal pl-6 space-y-2">
+        <li>GHL fires a <strong>Custom Webhook</strong> POST request to your Server-Side GTM endpoint (<code>https://metrics.yourdomain.com/ghl-webhook</code>).</li>
+        <li>The JSON payload sends normalized email, phone (E.164 format), <code>gclid</code>, <code>fbp</code>/<code>fbc</code> cookies, deal currency, and actual invoice value.</li>
+        <li>A custom sGTM client parses the webhook, SHA-256 hashes user identifiers, and dispatches:
+          <ul class="list-disc pl-6 space-y-1.5 mt-1.5">
+            <li><strong>Meta Conversions API (CAPI):</strong> Fires <code>Schedule</code> or <code>Purchase</code> with <code>action_source: "system_generated"</code> and high Event Match Quality (EMQ 8.5+).</li>
+            <li><strong>Google Ads Offline Conversion / Enhanced Conversions for Leads:</strong> Uploads the conversion tied to the exact <code>gclid</code> or hashed email/phone so Smart Bidding shifts budget toward high-margin keywords.</li>
+            <li><strong>BigQuery &amp; Looker Studio Warehouse:</strong> Streams every stage transition into BigQuery for true cohort CAC, pipeline velocity, and channel-by-channel ROAS reporting.</li>
+          </ul>
+        </li>
+      </ol>
+
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">4. Pre-Launch Verification &amp; QA Checklist</h2>
+      <ul class="list-disc pl-6 space-y-2">
+        <li><strong>Cross-Domain Storage Check:</strong> Confirm <code>gclid</code> and <code>fbclid</code> persist from initial ad click through embedded GHL calendar confirmation into the Contact record's Custom Fields.</li>
+        <li><strong>Event Deduplication Audit:</strong> Verify in Meta Events Manager and GA4 DebugView that browser and server events share an identical <code>event_id</code> with zero double-counting.</li>
+        <li><strong>Webhook Payload Validation:</strong> Test a dummy opportunity moving to <em>Closed Won</em> in GHL and verify <code>200 OK</code> responses inside sGTM Preview mode with properly formatted E.164 phone numbers and currency values.</li>
+        <li><strong>Attribution Integrity Report:</strong> Cross-check GHL Opportunity revenue by <code>ft_utm_campaign</code> against Looker Studio dashboards to ensure less than 3% unattributed variance.</li>
+      </ul>
+
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">5. Business Impact for Agencies &amp; Service Brands</h2>
+      <p>Implementing a unified GoHighLevel server-side attribution pipeline transforms reporting from guesswork into verifiable unit economics. Agencies retain clients longer with transparent Looker Studio ROI dashboards, while service businesses consistently reduce wasted ad spend by 25%–40% once Google and Meta algorithms optimize strictly on qualified appointments and closed revenue.</p>
+
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">Frequently Asked Questions</h2>
+      <div class="space-y-4 pt-2">
+        <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">1. Why doesn't GHL's built-in Facebook CAPI integration deduplicate properly with embedded forms?</h3>
+          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">When a form or calendar is embedded on an external domain, GHL's native webhook often lacks the parent page's <code>_fbp</code>/<code>_fbc</code> cookies and shares no matching <code>event_id</code> with the parent site's browser Pixel—leading to lower Event Match Quality or duplicate lead counts.</p>
+        </div>
+        <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">2. How long does Google Ads allow offline <code>gclid</code> conversion uploads after the initial click?</h3>
+          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">Google Ads accepts offline click conversions for up to 90 days after the ad click, making it ideal for multi-week sales cycles in high-ticket services, clinics, and B2B funnels.</p>
+        </div>
+      </div>
+    `
+  },
+  {
     id: "cloudflare-sgtm-ga4-capi",
     kind: "Guide",
     title: "Single-Container sGTM on Cloudflare Workers with GA4 & Meta CAPI",
@@ -3011,112 +3173,6 @@ window.POSTS = [
   },
 
   {
-    id: "tracking-qa-checklist-before-launching-campaigns",
-    kind: "Guide",
-    title: "Pre-Launch Tracking QA Checklist Before Scaling Spend",
-    date: "July 14, 2025",
-    category: "Data Discrepancy",
-    tags: ["GA4", "CAPI", "gclid"],
-    comments: 13,
-    thumbBg: "from-slate-900 via-emerald-950 to-slate-950",
-    thumbBadge: "PRE-LAUNCH QA",
-    thumbTitle: "Verify Before Scaling Spend",
-    visual: {
-      mode: "flow",
-      header: "PRE-LAUNCH QA &bull; CAMPAIGN READINESS",
-      mainBox: "Events &bull; Attribution &bull; Deduplication &bull; CRM",
-      subCode: "Catch tracking flaws before budget scales up",
-      statusText: "QA PASSED",
-      footerNote: "Confidence Before Ad Spend"
-    },
-    summary: "Run a practical pre-launch tracking QA checklist across events, attribution parameters, deduplication, and CRM/conversion flows before scaling ad spend.",
-    body: `
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-tight">Pre-Launch Tracking QA Checklist Before Scaling Spend</h1>
-
-      <p>Launching a new campaign or increasing daily ad budget on top of unverified tracking is one of the fastest ways to waste spend or make optimization decisions on skewed data. A missing trigger on a new landing page, a dropped query parameter after a redirect, or a duplicate conversion event can quietly distort results from day one.</p>
-
-      <p>A focused pre-launch QA pass takes far less time than untangling weeks of broken attribution and conflicting reports after spend ramps up. Testing real user journeys from tagged entry to conversion and backend/CRM handoff gives you clear confidence before scaling.</p>
-
-      <div class="my-6 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/25 space-y-2">
-        <div class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">Core Pre-Launch QA Takeaway</div>
-        <p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-          Never scale ad spend blindly after a site, form, or tag change: run an <strong>end-to-end test journey</strong> verifying <strong>tagged URL persistence, event triggers and parameters, deduplication/reload protection, and downstream CRM or order handoff</strong> before going full scale.
-        </p>
-      </div>
-
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">Pre-Launch QA Matrix by Area</h2>
-      <div class="overflow-x-auto my-5 rounded-xl border border-slate-200 dark:border-slate-800">
-        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead>
-            <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-mono text-xs">
-              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">QA Area</th>
-              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">What to Verify</th>
-              <th class="py-2.5 px-3.5 border-b border-slate-200 dark:border-slate-700">Fail Condition</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-            <tr>
-              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Landing &amp; Parameters</td>
-              <td class="py-2.5 px-3.5">Tagged campaign/click parameters survive redirects and stay intact on landing.</td>
-              <td class="py-2.5 px-3.5">Redirects strip parameters or landing URL fails/loops.</td>
-            </tr>
-            <tr>
-              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Core Events &amp; Payload</td>
-              <td class="py-2.5 px-3.5">Key views, interactions, leads, and purchases fire with expected parameters/values.</td>
-              <td class="py-2.5 px-3.5">Events missing, firing late, or sending blank/wrong currency or IDs.</td>
-            </tr>
-            <tr>
-              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">Deduplication &amp; Reloads</td>
-              <td class="py-2.5 px-3.5">Single action does not double-fire on reload or across overlapping paths.</td>
-              <td class="py-2.5 px-3.5">Duplicate conversions recorded on refresh or mismatched IDs/names.</td>
-            </tr>
-            <tr>
-              <td class="py-2.5 px-3.5 font-mono text-xs font-semibold">CRM / Backend Handoff</td>
-              <td class="py-2.5 px-3.5">Leads/orders reach CRM/sheets/backend with attribution and clean status rules.</td>
-              <td class="py-2.5 px-3.5">Missing lead fields, lost campaign context, or test data mixed into live flow.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">Step-by-Step Pre-Launch Walkthrough</h2>
-      <ol class="list-decimal pl-6 space-y-3">
-        <li><strong>Start with a tagged test URL:</strong> Open the target landing page with sample UTM and click ID parameters in a clean session with preview/debug tools active.</li>
-        <li><strong>Complete a realistic test conversion:</strong> Submit a test form/lead or complete a controlled test checkout just like a real prospect or buyer.</li>
-        <li><strong>Verify event firing, debug arrival, and reload safety:</strong> Confirm tags/events fire once with valid parameters, appear in debug tools, and do not duplicate on reload.</li>
-        <li><strong>Confirm CRM / order / downstream delivery:</strong> Check that the test record arrives cleanly in your CRM, sheet, or order log with expected attribution fields.</li>
-        <li><strong>Clean up test records and monitor early live traffic:</strong> Remove or mark test submissions where appropriate, then watch early live events and conversion counts closely after launch.</li>
-      </ol>
-
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">Real-World Edge Cases That Slip Through Launch</h2>
-      <ul class="list-disc pl-6 space-y-2">
-        <li><strong>New landing page built without existing GTM/dataLayer hooks:</strong> A freshly duplicated landing page or template can easily miss custom events or hidden form fields.</li>
-        <li><strong>Mobile vs. desktop differences:</strong> Pop-ups, sticky buttons, payment redirects, or embedded widgets sometimes behave differently on mobile viewports.</li>
-        <li><strong>Publishing tags without testing after a site/plugin update:</strong> Front-end updates can rename form inputs or change DOM behavior without warning.</li>
-      </ul>
-
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white pt-3">Frequently Asked Questions (FAQ)</h2>
-
-      <div class="space-y-4 pt-1">
-        <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
-          <h3 class="font-bold text-slate-900 dark:text-white text-base">1. When should I run this pre-launch QA checklist?</h3>
-          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">Run it before launching a new paid campaign, scaling budget significantly, changing landing pages/forms/checkouts, or publishing major tag/server updates.</p>
-        </div>
-
-        <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
-          <h3 class="font-bold text-slate-900 dark:text-white text-base">2. What if a minor parameter is missing right before launch?</h3>
-          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">Judge whether it affects conversion firing, deduplication, attribution, or reporting accuracy—fix critical conversion/attribution issues before scaling spend, and log minor enhancements cleanly.</p>
-        </div>
-
-        <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161B22]">
-          <h3 class="font-bold text-slate-900 dark:text-white text-base">3. How long does a thorough pre-launch QA check usually take?</h3>
-          <p class="mt-1.5 text-sm text-slate-700 dark:text-slate-300">For a standard lead or checkout funnel, a disciplined end-to-end check often takes 15 to 30 minutes—saving hours of troubleshooting and wasted ad spend later.</p>
-        </div>
-      </div>
-    `
-  },
-
-{
     id: "tracking-qa-checklist-before-launching-campaigns",
     kind: "Guide",
     title: "Pre-Launch Tracking QA Checklist Before Scaling Spend",
