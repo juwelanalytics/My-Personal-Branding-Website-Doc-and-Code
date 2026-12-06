@@ -90,6 +90,93 @@
       .replace(/"/g, "&quot;");
   }
 
+  function applyDetailReaderLayout(isDetailActive) {
+    const leftSidebar = document.getElementById("leftSidebar");
+    const scrollSection = document.getElementById("scrollSection");
+    const mobileHeader = document.querySelector("header.lg\\:hidden");
+
+    if (leftSidebar) {
+      leftSidebar.classList.toggle("detail-reader-hidden", Boolean(isDetailActive));
+      if (isDetailActive) {
+        leftSidebar.classList.add("hidden");
+        leftSidebar.classList.remove("fixed", "inset-y-0", "left-0", "w-72", "flex");
+      }
+    }
+
+    if (scrollSection) {
+      scrollSection.classList.toggle("lg:ml-72", !isDetailActive);
+      scrollSection.classList.toggle("xl:ml-80", !isDetailActive);
+      scrollSection.classList.toggle("w-full", Boolean(isDetailActive));
+    }
+
+    if (mobileHeader) {
+      mobileHeader.classList.toggle("detail-reader-hidden", Boolean(isDetailActive));
+    }
+
+    document.body.classList.toggle("reading-detail-mode", Boolean(isDetailActive));
+  }
+
+  function getDetailSocialFooterHtml() {
+    return `
+      <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#161B22] p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="space-y-1">
+              <div class="text-xs font-mono uppercase tracking-wider text-purple-700 dark:text-purple-400 font-semibold">
+                Connect with MD. Juwel Rana
+              </div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                First-Party Data Architect &bull; sGTM, GA4, Meta CAPI &amp; CRM Attribution
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+                Need help fixing cross-domain/iframe tracking, server-side GTM, or CRM offline conversion pipelines? Reach out directly or explore more technical notes.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href="https://wa.link/h16xqx"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition"
+              >
+                <span>WhatsApp</span>
+              </a>
+              <button
+                type="button"
+                onclick="copyEmail(this)"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-mono font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0D1117] text-slate-800 dark:text-slate-200 hover:border-purple-600 transition"
+              >
+                <span>digitrackerbd@gmail.com</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-mono text-slate-600 dark:text-slate-400">
+            <a href="https://juwelanalytics.pages.dev/" target="_blank" rel="noopener noreferrer" class="hover:text-purple-700 dark:hover:text-purple-400 hover:underline">
+              Portfolio
+            </a>
+            <span>&bull;</span>
+            <a href="https://www.linkedin.com/in/analyticsfixer/" target="_blank" rel="noopener noreferrer" class="hover:text-purple-700 dark:hover:text-purple-400 hover:underline">
+              LinkedIn (@analyticsfixer)
+            </a>
+            <span>&bull;</span>
+            <a href="https://www.youtube.com/@analyticsfixer" target="_blank" rel="noopener noreferrer" class="hover:text-purple-700 dark:hover:text-purple-400 hover:underline">
+              YouTube (@analyticsfixer)
+            </a>
+            <span>&bull;</span>
+            <a href="https://www.facebook.com/analyticsfixer" target="_blank" rel="noopener noreferrer" class="hover:text-purple-700 dark:hover:text-purple-400 hover:underline">
+              Facebook
+            </a>
+            <span>&bull;</span>
+            <a href="https://x.com/juwelanalytics" target="_blank" rel="noopener noreferrer" class="hover:text-purple-700 dark:hover:text-purple-400 hover:underline">
+              X (@juwelanalytics)
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function getNewsletterBannerHtml() {
     if (bannerDismissed) return "";
     return `
@@ -455,11 +542,12 @@
 
     document.title = `${post.title} — MD. Juwel`;
     setListHidden(true);
+    applyDetailReaderLayout(true);
     detailView.classList.remove("hidden");
 
     detailView.innerHTML = `
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <button id="backToListBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-700 dark:hover:text-purple-400 transition">
+      <div class="mb-6 pb-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <button id="backToListBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-mono px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-purple-600 hover:text-purple-700 dark:hover:text-purple-400 transition">
           &larr; Back to Page ${currentPage}
         </button>
         <span class="text-[11px] font-mono text-slate-400 dark:text-slate-500 truncate">${escapeHtml(
@@ -467,32 +555,36 @@
         )}</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400 dark:text-slate-500 mb-3">
-        <span>${escapeHtml(post.date)}</span>
-        <span>&bull;</span>
-        <span class="text-purple-700 dark:text-purple-400 font-semibold">${escapeHtml(
-          post.category
-        )}</span>
-        <span>&bull;</span>
-        <span>${escapeHtml(post.kind)}</span>
-      </div>
+      <article class="blog-article">
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400 dark:text-slate-500 mb-3">
+          <span>${escapeHtml(post.date)}</span>
+          <span>&bull;</span>
+          <span class="text-purple-700 dark:text-purple-400 font-semibold">${escapeHtml(
+            post.category
+          )}</span>
+          <span>&bull;</span>
+          <span>${escapeHtml(post.kind)}</span>
+        </div>
 
-      ${renderCardVisual(post, true)}
+        ${renderCardVisual(post, true)}
 
-      <div class="prose-content text-slate-700 dark:text-slate-300 leading-relaxed space-y-4 text-[15px] mt-4">
-        ${post.body}
-      </div>
+        <div class="prose-content text-slate-700 dark:text-slate-300 leading-relaxed space-y-4 text-[15px] sm:text-base mt-5">
+          ${post.body}
+        </div>
 
-      <div class="mt-8 pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
-        ${(post.tags || [])
-          .map(
-            (t) =>
-              `<span class="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">#${escapeHtml(
-                t
-              )}</span>`
-          )
-          .join("")}
-      </div>
+        <div class="mt-8 pt-5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
+          ${(post.tags || [])
+            .map(
+              (t) =>
+                `<span class="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">#${escapeHtml(
+                  t
+                )}</span>`
+            )
+            .join("")}
+        </div>
+
+        ${getDetailSocialFooterHtml()}
+      </article>
     `;
 
     document.getElementById("backToListBtn")?.addEventListener("click", () => {
@@ -505,6 +597,8 @@
   function closePostDetail(pushState) {
     if (!detailView) return;
     detailView.classList.add("hidden");
+    detailView.innerHTML = "";
+    applyDetailReaderLayout(false);
     setListHidden(false);
     if (pushState) {
       window.history.pushState({}, "", getPageUrl(currentPage));
